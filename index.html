@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Vantage — Forex Trading Journal</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07080a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#07080a;
+  --bg-elev:#0c0e12;
+  --glass:rgba(255,255,255,0.035);
+  --glass-brd:rgba(255,255,255,0.08);
+  --glass-brd-hi:rgba(212,175,55,0.35);
+  --gold:#d4af37;
+  --gold-soft:#e8cd6f;
+  --blue:#3b7cf2;
+  --blue-soft:#6f9dfb;
+  --green:#26d07c;
+  --red:#f0475a;
+  --text:#eceef2;
+  --text-dim:#9296a3;
+  --text-faint:#5b5e6a;
+  --radius:16px;
+  --radius-sm:10px;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(59,124,242,0.10), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 0%, rgba(212,175,55,0.07), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:8px;}
+::selection{background:rgba(212,175,55,0.3);}
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;color:var(--text);}
+.mono{font-family:var(--font-mono);}
+.tabular{font-variant-numeric:tabular-nums;}
+
+/* ---------- Layout ---------- */
+#app{max-width:1180px;margin:0 auto;padding:0 16px 100px;}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 4px 14px;
+  background:linear-gradient(180deg, var(--bg) 70%, transparent);
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--gold),#8a6d1c);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:700;color:#0a0a0a;font-size:16px;
+  box-shadow:0 0 22px rgba(212,175,55,0.35);
+}
+.brand-name{font-family:var(--font-display);font-weight:700;font-size:19px;letter-spacing:0.2px;}
+.brand-sub{font-size:10.5px;color:var(--text-faint);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px;}
+.topbar-actions{display:flex;gap:8px;}
+.icon-btn{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--glass);border:1px solid var(--glass-brd);
+  display:flex;align-items:center;justify-content:center;color:var(--text-dim);
+  transition:all .18s ease;
+}
+.icon-btn:hover{border-color:var(--glass-brd-hi);color:var(--gold-soft);}
+
+/* Desktop nav */
+.nav-desktop{display:none;}
+@media(min-width:860px){
+  .nav-desktop{
+    display:flex;gap:4px;background:var(--glass);border:1px solid var(--glass-brd);
+    padding:4px;border-radius:12px;
+  }
+  .nav-desktop button{
+    padding:9px 16px;border:none;background:transparent;color:var(--text-dim);
+    border-radius:9px;font-size:13.5px;font-weight:600;transition:all .18s ease;
+  }
+  .nav-desktop button.active{background:rgba(212,175,55,0.13);color:var(--gold-soft);}
+  .nav-mobile{display:none !important;}
+}
+
+/* Mobile bottom nav */
+.nav-mobile{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-around;
+  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(10,11,14,0.85);backdrop-filter:blur(18px);
+  border-top:1px solid var(--glass-brd);
+}
+.nav-mobile button{
+  background:none;border:none;color:var(--text-faint);
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:9.5px;font-weight:600;padding:4px 6px;flex:1;letter-spacing:0.2px;
+  transition:color .18s ease;
+}
+.nav-mobile button.active{color:var(--gold-soft);}
+.nav-mobile svg{width:19px;height:19px;}
+
+.view{display:none;animation:fadeUp .35s ease both;}
+.view.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ---------- Cards ---------- */
+.card{
+  background:var(--glass);border:1px solid var(--glass-brd);
+  border-radius:var(--radius);backdrop-filter:blur(14px);
+  transition:border-color .2s ease;
+}
+.card:hover{border-color:rgba(255,255,255,0.14);}
+.section-title{
+  font-family:var(--font-display);font-weight:600;font-size:15px;
+  color:var(--text);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;
+}
+.eyebrow{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--text-faint);font-weight:600;}
+
+/* Dashboard stat grid */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px;}
+@media(min-width:640px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+.stat-card{padding:16px;position:relative;overflow:hidden;}
+.stat-card .eyebrow{margin-bottom:8px;}
+.stat-val{font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:-0.3px;}
+.stat-hero{
+  grid-column:1 / -1;padding:22px;
+  background:linear-gradient(135deg, rgba(212,175,55,0.09), rgba(59,124,242,0.06));
+  border:1px solid var(--glass-brd-hi);position:relative;overflow:hidden;
+}
+.stat-hero::before{
+  content:'';position:absolute;top:-40%;right:-10%;width:280px;height:280px;
+  background:radial-gradient(circle, rgba(212,175,55,0.14), transparent 70%);
+  pointer-events:none;
+}
+.stat-hero-val{font-family:var(--font-display);font-size:38px;font-weight:700;letter-spacing:-0.5px;}
+.pos{color:var(--green);}
+.neg{color:var(--red);}
+.neu{color:var(--text-dim);}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;
+  font-size:11px;font-weight:600;background:rgba(38,208,124,0.12);color:var(--green);
+}
+.pill.neg{background:rgba(240,71,90,0.12);color:var(--red);}
+.pill.neu{background:rgba(255,255,255,0.06);color:var(--text-dim);}
+
+.grid-2{display:grid;grid-template-columns:1fr;gap:12px;}
+@media(min-width:860px){.grid-2{grid-template-columns:1fr 1fr;}}
+.chart-card{padding:18px;height:290px;display:flex;flex-direction:column;}
+.chart-card canvas{flex:1;max-height:100%;}
+.pad{padding:18px;}
+.mt{margin-top:14px;}
+.mt2{margin-top:22px;}
+
+/* ---------- Forms ---------- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(min-width:640px){.form-grid{grid-template-columns:1fr 1fr 1fr;}}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field.full{grid-column:1 / -1;}
+.field label{font-size:11.5px;color:var(--text-dim);font-weight:600;letter-spacing:0.2px;}
+.field input,.field select,.field textarea{
+  background:rgba(255,255,255,0.03);border:1px solid var(--glass-brd);
+  border-radius:10px;padding:10px 12px;font-size:14px;color:var(--text);
+  outline:none;transition:border-color .15s ease, background .15s ease;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--gold);background:rgba(212,175,55,0.04);
+}
+.field textarea{resize:vertical;min-height:64px;}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239296a3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.seg{display:flex;gap:6px;background:rgba(255,255,255,0.03);border:1px solid var(--glass-brd);border-radius:10px;padding:3px;}
+.seg button{flex:1;padding:9px;border:none;background:transparent;color:var(--text-dim);border-radius:8px;font-size:13px;font-weight:600;transition:all .15s ease;}
+.seg button.active.buy{background:rgba(38,208,124,0.16);color:var(--green);}
+.seg button.active.sell{background:rgba(240,71,90,0.16);color:var(--red);}
+.seg button.active.win{background:rgba(38,208,124,0.16);color:var(--green);}
+.seg button.active.loss{background:rgba(240,71,90,0.16);color:var(--red);}
+.seg button.active.be{background:rgba(255,255,255,0.1);color:var(--text);}
+
+.emoji-row{display:flex;gap:8px;flex-wrap:wrap;}
+.emoji-btn{
+  padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.03);
+  border:1px solid var(--glass-brd);font-size:13px;color:var(--text-dim);display:flex;gap:6px;align-items:center;
+}
+.emoji-btn.active{border-color:var(--gold);color:var(--gold-soft);background:rgba(212,175,55,0.08);}
+
+.btn{
+  padding:12px 20px;border-radius:11px;border:none;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:all .18s ease;
+}
+.btn-primary{background:linear-gradient(135deg,var(--gold),#b6902a);color:#0a0a0a;box-shadow:0 4px 20px rgba(212,175,55,0.25);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(212,175,55,0.35);}
+.btn-ghost{background:var(--glass);border:1px solid var(--glass-brd);color:var(--text);}
+.btn-ghost:hover{border-color:var(--glass-brd-hi);}
+.btn-danger{background:rgba(240,71,90,0.12);color:var(--red);border:1px solid rgba(240,71,90,0.25);}
+.btn-block{width:100%;}
+.btn-sm{padding:8px 14px;font-size:12.5px;border-radius:9px;}
+
+.upload-box{
+  border:1.5px dashed var(--glass-brd);border-radius:12px;padding:16px;text-align:center;
+  color:var(--text-faint);font-size:12.5px;cursor:pointer;transition:all .15s ease;position:relative;overflow:hidden;
+}
+.upload-box:hover{border-color:var(--gold);color:var(--gold-soft);}
+.upload-box img{max-width:100%;max-height:120px;border-radius:8px;margin-top:8px;}
+.mini-spinner{width:13px;height:13px;border-radius:50%;border:2px solid rgba(212,175,55,0.25);border-top-color:var(--gold);animation:spin .7s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Trade list ---------- */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+.filter-bar select,.filter-bar input{
+  background:var(--glass);border:1px solid var(--glass-brd);border-radius:9px;
+  padding:8px 10px;font-size:12.5px;color:var(--text-dim);min-width:100px;
+}
+.trade-row{
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+  padding:14px 16px;border-radius:12px;margin-bottom:8px;
+  background:rgba(255,255,255,0.02);border:1px solid var(--glass-brd);
+  transition:all .18s ease;cursor:pointer;
+}
+.trade-row:hover{background:rgba(255,255,255,0.045);border-color:rgba(255,255,255,0.14);}
+.trade-dir{
+  width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:700;flex-shrink:0;
+}
+.trade-dir.buy{background:rgba(38,208,124,0.12);color:var(--green);}
+.trade-dir.sell{background:rgba(240,71,90,0.12);color:var(--red);}
+.trade-mid{min-width:0;}
+.trade-pair{font-weight:700;font-size:14.5px;font-family:var(--font-display);}
+.trade-meta{font-size:11.5px;color:var(--text-faint);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;}
+.trade-meta span{white-space:nowrap;}
+.trade-right{text-align:right;}
+.trade-pnl{font-family:var(--font-mono);font-weight:700;font-size:14.5px;}
+.trade-pips{font-size:11px;color:var(--text-faint);margin-top:2px;}
+.empty-state{
+  text-align:center;padding:50px 20px;color:var(--text-faint);
+}
+.empty-state svg{opacity:0.3;margin-bottom:12px;}
+.empty-state h4{font-family:var(--font-display);color:var(--text-dim);font-size:15px;margin-bottom:5px;}
+.empty-state p{font-size:12.5px;}
+
+/* Modal */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(4,4,6,0.7);backdrop-filter:blur(6px);
+  z-index:100;display:none;align-items:flex-end;justify-content:center;
+}
+.modal-bg.active{display:flex;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+@media(min-width:640px){.modal-bg{align-items:center;}}
+.modal{
+  background:var(--bg-elev);border:1px solid var(--glass-brd);border-radius:20px 20px 0 0;
+  max-width:640px;width:100%;max-height:88vh;overflow-y:auto;padding:22px;
+  animation:slideUp .28s cubic-bezier(.2,.9,.3,1) both;
+}
+@media(min-width:640px){.modal{border-radius:20px;max-height:85vh;}}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+.modal-head h3{font-family:var(--font-display);font-size:18px;font-weight:700;}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px;}
+.detail-row span:first-child{color:var(--text-faint);}
+.detail-row span:last-child{font-family:var(--font-mono);font-weight:600;}
+
+/* Calendar */
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.cal-dow{text-align:center;font-size:10px;color:var(--text-faint);font-weight:700;padding-bottom:6px;}
+.cal-cell{
+  aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:11px;background:rgba(255,255,255,0.02);border:1px solid transparent;position:relative;
+}
+.cal-cell.has-trades{cursor:pointer;}
+.cal-cell.win{background:rgba(38,208,124,0.16);border-color:rgba(38,208,124,0.3);}
+.cal-cell.loss{background:rgba(240,71,90,0.14);border-color:rgba(240,71,90,0.28);}
+.cal-cell .cal-day{font-weight:700;color:var(--text-dim);}
+.cal-cell.win .cal-day, .cal-cell.loss .cal-day{color:var(--text);}
+.cal-cell .cal-pnl{font-size:8.5px;font-family:var(--font-mono);margin-top:2px;}
+.cal-legend{display:flex;gap:14px;margin-top:14px;font-size:11px;color:var(--text-faint);align-items:center;}
+.legend-dot{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:5px;}
+
+/* Insights */
+.insight-card{display:flex;gap:12px;padding:15px;border-radius:13px;background:rgba(255,255,255,0.02);border:1px solid var(--glass-brd);margin-bottom:10px;}
+.insight-icon{width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;}
+.insight-icon.good{background:rgba(38,208,124,0.12);}
+.insight-icon.warn{background:rgba(240,71,90,0.12);}
+.insight-icon.info{background:rgba(59,124,242,0.14);}
+.insight-title{font-weight:700;font-size:13.5px;margin-bottom:2px;}
+.insight-desc{font-size:12.5px;color:var(--text-dim);line-height:1.5;}
+
+/* Slider */
+.slider-row{margin-bottom:16px;}
+.slider-row .slider-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-dim);margin-bottom:8px;font-weight:600;}
+.slider-row .slider-val{color:var(--gold-soft);font-family:var(--font-mono);}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:4px;background:rgba(255,255,255,0.08);outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 0 10px rgba(212,175,55,0.5);}
+
+/* toast */
+.toast{
+  position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--bg-elev);border:1px solid var(--glass-brd-hi);padding:12px 20px;border-radius:12px;
+  font-size:13px;font-weight:600;z-index:200;opacity:0;transition:all .3s ease;pointer-events:none;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media(min-width:640px){.toast{bottom:24px;}}
+
+.progress-track{height:8px;border-radius:6px;background:rgba(255,255,255,0.06);overflow:hidden;margin-top:8px;}
+.progress-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--gold));transition:width .5s ease;}
+
+.list-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:13px;}
+.list-item:last-child{border-bottom:none;}
+
+textarea.journal-note{width:100%;min-height:90px;}
+.tag-chip{display:inline-flex;padding:4px 10px;border-radius:20px;font-size:11px;background:rgba(255,255,255,0.05);color:var(--text-dim);margin:2px 4px 2px 0;}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">V</div>
+      <div>
+        <div class="brand-name">Vantage</div>
+        <div class="brand-sub">Trading Journal</div>
+      </div>
+    </div>
+    <nav class="nav-desktop" id="navDesktop"></nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btnBackup" title="Backup & Export">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="views"></div>
+</div>
+
+<nav class="nav-mobile" id="navMobile"></nav>
+<div class="toast" id="toast"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBody"></div></div>
+
+<script>
+/* =========================================================
+   VANTAGE — Forex Trading Journal
+   Single-file app. Persists via window.storage (per-user).
+   ========================================================= */
+
+const TABS = [
+  {id:'dashboard', label:'Dashboard', icon:'grid'},
+  {id:'trades', label:'Trades', icon:'list'},
+  {id:'add', label:'Add Trade', icon:'plus'},
+  {id:'analytics', label:'Analytics', icon:'chart'},
+  {id:'calendar', label:'Calendar', icon:'calendar'},
+  {id:'psychology', label:'Psychology', icon:'brain'},
+  {id:'goals', label:'Goals', icon:'target'},
+  {id:'insights', label:'Insights', icon:'spark'},
+];
+
+const ICONS = {
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  brain:'<path d="M9.5 2A2.5 2.5 0 0112 4.5v15a2.5 2.5 0 01-4.96.44 2.5 2.5 0 01-2.02-3.87 2.5 2.5 0 01-.6-4.65 2.5 2.5 0 012.42-3.16A2.5 2.5 0 019.5 2z"/><path d="M14.5 2A2.5 2.5 0 0012 4.5v15a2.5 2.5 0 004.96.44 2.5 2.5 0 002.02-3.87 2.5 2.5 0 00.6-4.65 2.5 2.5 0 00-2.42-3.16A2.5 2.5 0 0014.5 2z"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  spark:'<path d="M12 2l1.9 5.8L20 9l-6.1 1.2L12 16l-1.9-5.8L4 9l6.1-1.2L12 2z"/>',
+};
+
+function icon(name, size=19){
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||''}</svg>`;
+}
+
+let state = {
+  trades: [],
+  journal: [],   // {id, date, type:'daily'|'weekly'|'monthly', mood(1-5), confidence(1-10), discipline(1-10), notes, mistakes}
+  goals: { dailyTarget:0, weeklyTarget:0, monthlyTarget:0, profitTarget:0, maxDrawdown:0, riskRules:'' },
+  activeTab: 'dashboard',
+  calMonth: new Date().getMonth(),
+  calYear: new Date().getFullYear(),
+  filters: { pair:'', session:'', strategy:'', result:'', tf:'' },
+};
+
+const PAIRS = ['EURUSD','GBPUSD','USDJPY','USDCHF','AUDUSD','USDCAD','NZDUSD','XAUUSD','XAGUSD','GBPJPY','EURJPY','US30','NAS100'];
+const SESSIONS = ['Asian','London','New York','London/NY Overlap'];
+const TIMEFRAMES = ['1M','5M','15M','30M','1H','4H','Daily'];
+const EMOTIONS = ['Calm','Confident','Excited','Anxious','Fearful','Greedy','Impatient','Revenge','Bored','Focused'];
+
+/* ---------- Storage ---------- */
+async function loadState(){
+  try{
+    const t = await window.storage.get('vantage:trades');
+    if(t) state.trades = JSON.parse(t.value);
+  }catch(e){}
+  try{
+    const j = await window.storage.get('vantage:journal');
+    if(j) state.journal = JSON.parse(j.value);
+  }catch(e){}
+  try{
+    const g = await window.storage.get('vantage:goals');
+    if(g) state.goals = JSON.parse(g.value);
+  }catch(e){}
+}
+async function saveTrades(){
+  try{ await window.storage.set('vantage:trades', JSON.stringify(state.trades)); }catch(e){ showToast('Storage error saving trades'); }
+}
+async function saveJournal(){
+  try{ await window.storage.set('vantage:journal', JSON.stringify(state.journal)); }catch(e){}
+}
+async function saveGoals(){
+  try{ await window.storage.set('vantage:goals', JSON.stringify(state.goals)); }catch(e){}
+}
+
+/* ---------- Utils ---------- */
+function uid(){ return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function fmtMoney(n){
+  const s = n<0?'-':'';
+  return s + '$' + Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function fmtPips(n){ return (n>=0?'+':'') + n.toFixed(1) + ' pips'; }
+function showToast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>el.classList.remove('show'), 2400);
+}
+function dateStr(d){ return new Date(d).toISOString().slice(0,10); }
+function within(dateA, days){
+  const now = new Date();
+  const d = new Date(dateA);
+  return (now - d) / (1000*60*60*24) <= days;
+}
+
+/* ---------- Computed Stats ---------- */
+function computeStats(trades){
+  const closed = trades.filter(t=>t.result);
+  const total = closed.length;
+  const wins = closed.filter(t=>t.result==='win');
+  const losses = closed.filter(t=>t.result==='loss');
+  const winRate = total? (wins.length/total*100) : 0;
+  const totalPnl = closed.reduce((a,t)=>a+ (Number(t.pnl)||0), 0);
+  const totalPips = closed.reduce((a,t)=>a+ (Number(t.pips)||0), 0);
+  const avgRR = total? (closed.reduce((a,t)=>a+(Number(t.rr)||0),0)/total) : 0;
+
+  // current streak
+  let streak = 0, streakType = null;
+  const sorted = [...closed].sort((a,b)=> new Date(b.date+'T'+(b.time||'00:00')) - new Date(a.date+'T'+(a.time||'00:00')));
+  if(sorted.length){
+    streakType = sorted[0].result;
+    for(const t of sorted){
+      if(t.result === streakType) streak++;
+      else break;
+    }
+  }
+
+  // best/worst day
+  const byDay = {};
+  closed.forEach(t=>{ byDay[t.date] = (byDay[t.date]||0) + (Number(t.pnl)||0); });
+  let bestDay = null, worstDay = null;
+  Object.entries(byDay).forEach(([d,pnl])=>{
+    if(!bestDay || pnl>bestDay.pnl) bestDay = {date:d, pnl};
+    if(!worstDay || pnl<worstDay.pnl) worstDay = {date:d, pnl};
+  });
+
+  // monthly / weekly performance
+  const monthMap = {};
+  closed.forEach(t=>{
+    const key = t.date.slice(0,7);
+    monthMap[key] = (monthMap[key]||0) + (Number(t.pnl)||0);
+  });
+  const weekMap = {};
+  closed.forEach(t=>{
+    const d = new Date(t.date);
+    const onejan = new Date(d.getFullYear(),0,1);
+    const week = Math.ceil((((d-onejan)/86400000) + onejan.getDay()+1)/7);
+    const key = d.getFullYear()+'-W'+week;
+    weekMap[key] = (weekMap[key]||0) + (Number(t.pnl)||0);
+  });
+
+  return {total, wins:wins.length, losses:losses.length, winRate, totalPnl, totalPips, avgRR, streak, streakType, bestDay, worstDay, monthMap, weekMap};
+}
+
+/* ---------- Render Root ---------- */
+function render(){
+  renderNav();
+  const container = document.getElementById('views');
+  container.innerHTML = `
+    <div class="view ${state.activeTab==='dashboard'?'active':''}" id="view-dashboard"></div>
+    <div class="view ${state.activeTab==='trades'?'active':''}" id="view-trades"></div>
+    <div class="view ${state.activeTab==='add'?'active':''}" id="view-add"></div>
+    <div class="view ${state.activeTab==='analytics'?'active':''}" id="view-analytics"></div>
+    <div class="view ${state.activeTab==='calendar'?'active':''}" id="view-calendar"></div>
+    <div class="view ${state.activeTab==='psychology'?'active':''}" id="view-psychology"></div>
+    <div class="view ${state.activeTab==='goals'?'active':''}" id="view-goals"></div>
+    <div class="view ${state.activeTab==='insights'?'active':''}" id="view-insights"></div>
+  `;
+  if(state.activeTab==='dashboard') renderDashboard();
+  if(state.activeTab==='trades') renderTrades();
+  if(state.activeTab==='add') renderAddTrade();
+  if(state.activeTab==='analytics') renderAnalytics();
+  if(state.activeTab==='calendar') renderCalendar();
+  if(state.activeTab==='psychology') renderPsychology();
+  if(state.activeTab==='goals') renderGoals();
+  if(state.activeTab==='insights') renderInsights();
+}
+
+function renderNav(){
+  const desktop = document.getElementById('navDesktop');
+  const mobile = document.getElementById('navMobile');
+  desktop.innerHTML = TABS.map(t=>`<button class="${state.activeTab===t.id?'active':''}" data-tab="${t.id}">${t.label}</button>`).join('');
+  mobile.innerHTML = TABS.map(t=>`<button class="${state.activeTab===t.id?'active':''}" data-tab="${t.id}">${icon(t.icon,18)}<span>${t.label.replace(' Trade','')}</span></button>`).join('');
+  [...desktop.querySelectorAll('button'), ...mobile.querySelectorAll('button')].forEach(b=>{
+    b.onclick = ()=>{ state.activeTab = b.dataset.tab; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+  });
+}
+
+/* ---------- DASHBOARD ---------- */
+function renderDashboard(){
+  const el = document.getElementById('view-dashboard');
+  const s = computeStats(state.trades);
+  const streakLabel = s.streak ? `${s.streak} ${s.streakType==='win'?'Win':'Loss'}${s.streak>1?'s':''}` : '—';
+
+  const months = Object.keys(s.monthMap).sort().slice(-6);
+  const monthVals = months.map(m=>s.monthMap[m]);
+  const weeks = Object.keys(s.weekMap).sort().slice(-8);
+  const weekVals = weeks.map(w=>s.weekMap[w]);
+
+  el.innerHTML = `
+    <div class="stat-grid">
+      <div class="card stat-hero">
+        <div class="eyebrow">Net Profit / Loss</div>
+        <div class="stat-hero-val ${s.totalPnl>=0?'pos':'neg'} tabular">${fmtMoney(s.totalPnl)}</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="pill ${s.winRate>=50?'':'neg'}">${s.winRate.toFixed(1)}% win rate</span>
+          <span class="pill neu">${s.total} trades logged</span>
+          <span class="pill ${s.totalPips>=0?'':'neg'}">${fmtPips(s.totalPips)}</span>
+        </div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Total Trades</div>
+        <div class="stat-val tabular">${s.total}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Win Rate</div>
+        <div class="stat-val tabular ${s.winRate>=50?'pos':'neg'}">${s.winRate.toFixed(1)}%</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Avg RR</div>
+        <div class="stat-val tabular">${s.avgRR.toFixed(2)}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Current Streak</div>
+        <div class="stat-val tabular ${s.streakType==='win'?'pos':s.streakType==='loss'?'neg':''}">${streakLabel}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Total Pips</div>
+        <div class="stat-val tabular ${s.totalPips>=0?'pos':'neg'}">${s.totalPips.toFixed(1)}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Best Day</div>
+        <div class="stat-val tabular pos" style="font-size:17px;">${s.bestDay?fmtMoney(s.bestDay.pnl):'—'}</div>
+        <div style="font-size:10.5px;color:var(--text-faint);margin-top:3px;">${s.bestDay?s.bestDay.date:'No data yet'}</div>
+      </div>
+      <div class="card stat-card">
+        <div class="eyebrow">Worst Day</div>
+        <div class="stat-val tabular neg" style="font-size:17px;">${s.worstDay?fmtMoney(s.worstDay.pnl):'—'}</div>
+        <div style="font-size:10.5px;color:var(--text-faint);margin-top:3px;">${s.worstDay?s.worstDay.date:'No data yet'}</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mt2">
+      <div class="card chart-card">
+        <div class="section-title">Monthly Performance</div>
+        <canvas id="chartMonthly"></canvas>
+      </div>
+      <div class="card chart-card">
+        <div class="section-title">Weekly Performance</div>
+        <canvas id="chartWeekly"></canvas>
+      </div>
+    </div>
+
+    <div class="card pad mt2">
+      <div class="section-title">Recent Trades</div>
+      ${renderTradeRows(state.trades.slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5))}
+    </div>
+  `;
+
+  if(months.length){
+    barChart('chartMonthly', months.map(m=>monthLabel(m)), monthVals);
+  } else emptyChart('chartMonthly');
+  if(weeks.length){
+    barChart('chartWeekly', weeks.map(w=>w.split('-W')[1]?('W'+w.split('-W')[1]):w), weekVals);
+  } else emptyChart('chartWeekly');
+
+  attachTradeRowClicks(el);
+}
+
+function monthLabel(key){
+  const [y,m] = key.split('-');
+  return new Date(y, m-1, 1).toLocaleString(undefined,{month:'short'}) + " '" + y.slice(2);
+}
+
+function emptyChart(id){
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  ctx.parentElement.querySelector('canvas').replaceWith(ctx);
+}
+
+/* ---------- Trade Row Renderer ---------- */
+function renderTradeRows(trades){
+  if(!trades.length){
+    return `<div class="empty-state">
+      ${icon('list',40)}
+      <h4>No trades yet</h4>
+      <p>Log your first trade to start building your edge.</p>
+    </div>`;
+  }
+  return trades.map(t=>{
+    const pnl = Number(t.pnl)||0;
+    const pips = Number(t.pips)||0;
+    return `<div class="trade-row" data-id="${t.id}">
+      <div class="trade-dir ${t.direction==='Sell'?'sell':'buy'}">${t.direction==='Sell'?'↓':'↑'}</div>
+      <div class="trade-mid">
+        <div class="trade-pair">${t.pair||'—'}</div>
+        <div class="trade-meta">
+          <span>${t.date||''}</span><span>·</span><span>${t.session||''}</span><span>·</span><span>${t.strategy||'No strategy'}</span>
+        </div>
+      </div>
+      <div class="trade-right">
+        <div class="trade-pnl ${pnl>=0?'pos':'neg'}">${fmtMoney(pnl)}</div>
+        <div class="trade-pips ${pips>=0?'pos':'neg'}">${fmtPips(pips)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function attachTradeRowClicks(scopeEl){
+  scopeEl.querySelectorAll('.trade-row').forEach(row=>{
+    row.onclick = ()=> openTradeDetail(row.dataset.id);
+  });
+}
+
+/* ---------- TRADES LIST ---------- */
+function renderTrades(){
+  const el = document.getElementById('view-trades');
+  const f = state.filters;
+  let list = state.trades.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(f.pair) list = list.filter(t=>t.pair===f.pair);
+  if(f.session) list = list.filter(t=>t.session===f.session);
+  if(f.strategy) list = list.filter(t=>(t.strategy||'').toLowerCase().includes(f.strategy.toLowerCase()));
+  if(f.result) list = list.filter(t=>t.result===f.result);
+  if(f.tf) list = list.filter(t=>t.timeframe===f.tf);
+
+  const pairsInUse = [...new Set(state.trades.map(t=>t.pair).filter(Boolean))];
+  const stratsInUse = [...new Set(state.trades.map(t=>t.strategy).filter(Boolean))];
+
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">All Trades <span class="eyebrow">${list.length} shown</span></div>
+    <div class="filter-bar">
+      <select id="fPair"><option value="">All Pairs</option>${pairsInUse.map(p=>`<option ${f.pair===p?'selected':''}>${p}</option>`).join('')}</select>
+      <select id="fSession"><option value="">All Sessions</option>${SESSIONS.map(s=>`<option ${f.session===s?'selected':''}>${s}</option>`).join('')}</select>
+      <select id="fTf"><option value="">All Timeframes</option>${TIMEFRAMES.map(s=>`<option ${f.tf===s?'selected':''}>${s}</option>`).join('')}</select>
+      <select id="fResult"><option value="">Win / Loss</option><option value="win" ${f.result==='win'?'selected':''}>Wins</option><option value="loss" ${f.result==='loss'?'selected':''}>Losses</option><option value="breakeven" ${f.result==='breakeven'?'selected':''}>Breakeven</option></select>
+      <input id="fStrategy" placeholder="Search strategy…" value="${f.strategy||''}" list="stratList"/>
+      <datalist id="stratList">${stratsInUse.map(s=>`<option value="${s}">`).join('')}</datalist>
+      <button class="btn btn-ghost btn-sm" id="fClear">Clear</button>
+    </div>
+    <div class="card pad">${renderTradeRows(list)}</div>
+  `;
+  document.getElementById('fPair').onchange = e=>{ state.filters.pair=e.target.value; renderTrades(); };
+  document.getElementById('fSession').onchange = e=>{ state.filters.session=e.target.value; renderTrades(); };
+  document.getElementById('fTf').onchange = e=>{ state.filters.tf=e.target.value; renderTrades(); };
+  document.getElementById('fResult').onchange = e=>{ state.filters.result=e.target.value; renderTrades(); };
+  document.getElementById('fStrategy').oninput = e=>{ state.filters.strategy=e.target.value; renderTrades(); };
+  document.getElementById('fClear').onclick = ()=>{ state.filters={pair:'',session:'',strategy:'',result:'',tf:''}; renderTrades(); };
+  attachTradeRowClicks(el);
+}
+
+/* ---------- ADD TRADE ---------- */
+let addForm = defaultTradeForm();
+function defaultTradeForm(){
+  const now = new Date();
+  return {
+    pair:'EURUSD', direction:'Buy', entry:'', sl:'', tp:'', exit:'',
+    riskPercent:'1', lotSize:'', accountSize:'',
+    session:'London', timeframe:'15M',
+    date: now.toISOString().slice(0,10), time: now.toTimeString().slice(0,5),
+    strategy:'', result:'win', pnl:'', pips:'', rr:'',
+    emotionBefore:'Calm', emotionAfter:'Calm',
+    mistakes:'', lessons:'', shotBefore:'', shotAfter:''
+  };
+}
+
+function renderAddTrade(){
+  const el = document.getElementById('view-add');
+  const f = addForm;
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">Log a New Trade</div>
+    <div class="card pad">
+      <div class="form-grid">
+        <div class="field">
+          <label>Currency Pair</label>
+          <input list="pairList" id="fEntryPair" value="${f.pair}" placeholder="EURUSD">
+          <datalist id="pairList">${PAIRS.map(p=>`<option value="${p}">`).join('')}</datalist>
+        </div>
+        <div class="field">
+          <label>Direction</label>
+          <div class="seg"><button type="button" class="dirBtn buy ${f.direction==='Buy'?'active buy':''}" data-v="Buy">Buy</button><button type="button" class="dirBtn sell ${f.direction==='Sell'?'active sell':''}" data-v="Sell">Sell</button></div>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="fDate" value="${f.date}">
+        </div>
+        <div class="field">
+          <label>Time</label>
+          <input type="time" id="fTime" value="${f.time}">
+        </div>
+        <div class="field">
+          <label>Session</label>
+          <select id="fSession">${SESSIONS.map(s=>`<option ${f.session===s?'selected':''}>${s}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label>Timeframe</label>
+          <select id="fTimeframe">${TIMEFRAMES.map(s=>`<option ${f.timeframe===s?'selected':''}>${s}</option>`).join('')}</select>
+        </div>
+
+        <div class="field"><label>Entry Price</label><input type="number" step="any" id="fEntry" value="${f.entry}" placeholder="1.08450"></div>
+        <div class="field"><label>Stop Loss</label><input type="number" step="any" id="fSL" value="${f.sl}" placeholder="1.08200"></div>
+        <div class="field"><label>Take Profit</label><input type="number" step="any" id="fTP" value="${f.tp}" placeholder="1.08950"></div>
+        <div class="field"><label>Exit Price</label><input type="number" step="any" id="fExit" value="${f.exit}" placeholder="1.08910"></div>
+        <div class="field"><label>Risk %</label><input type="number" step="any" id="fRisk" value="${f.riskPercent}" placeholder="1.0"></div>
+        <div class="field"><label>Lot Size</label><input type="number" step="any" id="fLot" value="${f.lotSize}" placeholder="0.10"></div>
+        <div class="field"><label>Account Size</label><input type="number" step="any" id="fAccount" value="${f.accountSize}" placeholder="5000"></div>
+        <div class="field"><label>Strategy Used</label><input id="fStrat" value="${f.strategy}" placeholder="Liquidity Sweep + BOS"></div>
+
+        <div class="field">
+          <label>Result</label>
+          <div class="seg">
+            <button type="button" class="resBtn win ${f.result==='win'?'active win':''}" data-v="win">Win</button>
+            <button type="button" class="resBtn loss ${f.result==='loss'?'active loss':''}" data-v="loss">Loss</button>
+            <button type="button" class="resBtn be ${f.result==='breakeven'?'active be':''}" data-v="breakeven">BE</button>
+          </div>
+        </div>
+        <div class="field"><label>Profit / Loss ($)</label><input type="number" step="any" id="fPnl" value="${f.pnl}" placeholder="42.50"></div>
+        <div class="field"><label>Pips</label><input type="number" step="any" id="fPips" value="${f.pips}" placeholder="18.5"></div>
+        <div class="field"><label>RR Ratio</label><input type="number" step="any" id="fRR" value="${f.rr}" placeholder="2.5"></div>
+
+        <div class="field full">
+          <label>Emotion Before Trade</label>
+          <div class="emoji-row" id="emoBefore">${EMOTIONS.map(em=>`<button type="button" class="emoji-btn ${f.emotionBefore===em?'active':''}" data-v="${em}">${em}</button>`).join('')}</div>
+        </div>
+        <div class="field full">
+          <label>Emotion After Trade</label>
+          <div class="emoji-row" id="emoAfter">${EMOTIONS.map(em=>`<button type="button" class="emoji-btn ${f.emotionAfter===em?'active':''}" data-v="${em}">${em}</button>`).join('')}</div>
+        </div>
+
+        <div class="field full"><label>Mistakes Made</label><textarea id="fMistakes" placeholder="Entered before confirmation candle closed…">${f.mistakes}</textarea></div>
+        <div class="field full"><label>Lessons Learned</label><textarea id="fLessons" placeholder="Wait for the 15m close before entering…">${f.lessons}</textarea></div>
+
+        <div class="field">
+          <label>Screenshot — Before Entry <span style="color:var(--gold-soft);font-weight:600;">(auto-fills chart data)</span></label>
+          <div class="upload-box" id="boxBefore">${f.shotBefore?`<img src="${f.shotBefore}"/>`:'Tap to upload — AI will read pair, entry, SL & TP'}</div>
+          <input type="file" accept="image/*" id="fShotBefore" style="display:none;">
+        </div>
+        <div class="field">
+          <label>Screenshot — After Exit</label>
+          <div class="upload-box" id="boxAfter">${f.shotAfter?`<img src="${f.shotAfter}"/>`:'Tap to upload'}</div>
+          <input type="file" accept="image/*" id="fShotAfter" style="display:none;">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:20px;">
+        <button class="btn btn-ghost" id="btnReset">Clear Form</button>
+        <button class="btn btn-primary btn-block" id="btnSave">Save Trade</button>
+      </div>
+    </div>
+  `;
+
+  el.querySelectorAll('.dirBtn').forEach(b=>b.onclick=()=>{ f.direction=b.dataset.v; renderAddTrade(); });
+  el.querySelectorAll('.resBtn').forEach(b=>b.onclick=()=>{ f.result=b.dataset.v; renderAddTrade(); });
+  el.querySelectorAll('#emoBefore .emoji-btn').forEach(b=>b.onclick=()=>{ f.emotionBefore=b.dataset.v; renderAddTrade(); });
+  el.querySelectorAll('#emoAfter .emoji-btn').forEach(b=>b.onclick=()=>{ f.emotionAfter=b.dataset.v; renderAddTrade(); });
+
+  document.getElementById('boxBefore').onclick = ()=>document.getElementById('fShotBefore').click();
+  document.getElementById('boxAfter').onclick = ()=>document.getElementById('fShotAfter').click();
+  document.getElementById('fShotBefore').onchange = e=>handleImage(e,'shotBefore', true);
+  document.getElementById('fShotAfter').onchange = e=>handleImage(e,'shotAfter', false);
+
+  document.getElementById('btnReset').onclick = ()=>{ addForm = defaultTradeForm(); renderAddTrade(); };
+  document.getElementById('btnSave').onclick = saveNewTrade;
+}
+
+function handleImage(e, key, autoAnalyze){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      // Thumbnail for storage (small, keeps storage light)
+      const canvas = document.createElement('canvas');
+      const maxW = 500;
+      const scale = Math.min(1, maxW/img.width);
+      canvas.width = img.width*scale; canvas.height = img.height*scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      addForm[key] = canvas.toDataURL('image/jpeg', 0.6);
+
+      // Higher-res version for AI reading (chart text/lines need to stay legible)
+      const canvas2 = document.createElement('canvas');
+      const maxW2 = 1100;
+      const scale2 = Math.min(1, maxW2/img.width);
+      canvas2.width = img.width*scale2; canvas2.height = img.height*scale2;
+      const ctx2 = canvas2.getContext('2d');
+      ctx2.drawImage(img,0,0,canvas2.width,canvas2.height);
+      const hiResBase64 = canvas2.toDataURL('image/jpeg', 0.85).split(',')[1];
+
+      renderAddTrade();
+      if(autoAnalyze) analyzeChartScreenshot(hiResBase64);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeChartScreenshot(base64Image){
+  const box = document.getElementById('boxBefore');
+  const originalHTML = box ? box.innerHTML : '';
+  if(box) box.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 0;color:var(--gold-soft);"><span class="mini-spinner"></span> Reading chart…</div>` + originalHTML;
+
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 500,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64Image } },
+            { type: "text", text: `You are reading a forex/trading chart screenshot (likely from TradingView or MT4/MT5). Extract whatever is visibly marked or readable on the chart: the currency pair/symbol, the timeframe, and any entry price, stop loss price, and take profit price shown as horizontal lines, labels, or order markers. If a value is not visible or not confidently readable, omit it (do not guess numbers).
+
+Respond with ONLY a raw JSON object, no markdown fences, no explanation, in exactly this shape:
+{"pair":"EURUSD or null","direction":"Buy or Sell or null","timeframe":"one of 1M,5M,15M,30M,1H,4H,Daily or null","entry":"number as string or null","sl":"number as string or null","tp":"number as string or null"}` }
+          ]
+        }]
+      })
+    });
+    const data = await response.json();
+    const textBlock = (data.content||[]).find(b=>b.type==='text');
+    if(!textBlock) throw new Error('No response');
+    const clean = textBlock.text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    let filled = [];
+    if(parsed.pair && parsed.pair!=='null'){ addForm.pair = String(parsed.pair).toUpperCase().replace(/[^A-Z0-9]/g,''); filled.push('pair'); }
+    if(parsed.direction && (parsed.direction==='Buy'||parsed.direction==='Sell')){ addForm.direction = parsed.direction; filled.push('direction'); }
+    if(parsed.timeframe && TIMEFRAMES.includes(parsed.timeframe)){ addForm.timeframe = parsed.timeframe; filled.push('timeframe'); }
+    if(parsed.entry && parsed.entry!=='null' && !isNaN(Number(parsed.entry))){ addForm.entry = parsed.entry; filled.push('entry'); }
+    if(parsed.sl && parsed.sl!=='null' && !isNaN(Number(parsed.sl))){ addForm.sl = parsed.sl; filled.push('SL'); }
+    if(parsed.tp && parsed.tp!=='null' && !isNaN(Number(parsed.tp))){ addForm.tp = parsed.tp; filled.push('TP'); }
+
+    // Auto-calc RR if we got entry+sl+tp
+    if(addForm.entry && addForm.sl && addForm.tp){
+      const e = Number(addForm.entry), sl = Number(addForm.sl), tp = Number(addForm.tp);
+      const risk = Math.abs(e-sl), reward = Math.abs(tp-e);
+      if(risk>0){ addForm.rr = (reward/risk).toFixed(2); filled.push('RR'); }
+    }
+
+    renderAddTrade();
+    if(filled.length){
+      showToast(`Auto-filled from chart: ${filled.join(', ')} — please verify ✓`);
+    } else {
+      showToast('Could not confidently read chart values — please enter manually');
+    }
+  }catch(err){
+    if(box) box.innerHTML = originalHTML;
+    showToast('Chart reading failed — please enter values manually');
+  }
+}
+
+function readFormValues(){
+  const g = id=>document.getElementById(id)?.value ?? '';
+  addForm.pair = g('fEntryPair').toUpperCase();
+  addForm.date = g('fDate');
+  addForm.time = g('fTime');
+  addForm.session = g('fSession');
+  addForm.timeframe = g('fTimeframe');
+  addForm.entry = g('fEntry');
+  addForm.sl = g('fSL');
+  addForm.tp = g('fTP');
+  addForm.exit = g('fExit');
+  addForm.riskPercent = g('fRisk');
+  addForm.lotSize = g('fLot');
+  addForm.accountSize = g('fAccount');
+  addForm.strategy = g('fStrat');
+  addForm.pnl = g('fPnl');
+  addForm.pips = g('fPips');
+  addForm.rr = g('fRR');
+  addForm.mistakes = g('fMistakes');
+  addForm.lessons = g('fLessons');
+}
+
+async function saveNewTrade(){
+  readFormValues();
+  if(!addForm.pair || !addForm.date){ showToast('Pair and date are required'); return; }
+  const trade = {...addForm, id: uid()};
+  state.trades.push(trade);
+  await saveTrades();
+  showToast('Trade saved ✓');
+  addForm = defaultTradeForm();
+  state.activeTab = 'trades';
+  render();
+}
+
+/* ---------- Trade Detail Modal ---------- */
+function openTradeDetail(id){
+  const t = state.trades.find(x=>x.id===id);
+  if(!t) return;
+  const modal = document.getElementById('modalBody');
+  modal.innerHTML = `
+    <div class="modal-head">
+      <h3>${t.pair} · ${t.direction}</h3>
+      <button class="icon-btn" id="closeModal">${icon('plus',16)}</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <span class="pill ${t.result==='win'?'':t.result==='loss'?'neg':'neu'}">${(t.result||'').toUpperCase()}</span>
+      <span class="pill neu">${t.session||''}</span>
+      <span class="pill neu">${t.timeframe||''}</span>
+    </div>
+    <div class="detail-row"><span>Date & Time</span><span>${t.date} ${t.time||''}</span></div>
+    <div class="detail-row"><span>Entry / SL / TP / Exit</span><span>${t.entry||'—'} / ${t.sl||'—'} / ${t.tp||'—'} / ${t.exit||'—'}</span></div>
+    <div class="detail-row"><span>Risk % / Lot Size</span><span>${t.riskPercent||'—'}% / ${t.lotSize||'—'}</span></div>
+    <div class="detail-row"><span>Account Size</span><span>${t.accountSize?fmtMoney(Number(t.accountSize)):'—'}</span></div>
+    <div class="detail-row"><span>Strategy</span><span>${t.strategy||'—'}</span></div>
+    <div class="detail-row"><span>P/L</span><span class="${Number(t.pnl)>=0?'pos':'neg'}">${fmtMoney(Number(t.pnl)||0)}</span></div>
+    <div class="detail-row"><span>Pips</span><span class="${Number(t.pips)>=0?'pos':'neg'}">${fmtPips(Number(t.pips)||0)}</span></div>
+    <div class="detail-row"><span>RR Ratio</span><span>${t.rr||'—'}</span></div>
+    <div class="detail-row"><span>Emotion Before → After</span><span>${t.emotionBefore||'—'} → ${t.emotionAfter||'—'}</span></div>
+    ${t.mistakes?`<div class="mt"><div class="eyebrow">Mistakes</div><p style="font-size:13px;margin-top:6px;color:var(--text-dim);">${escapeHtml(t.mistakes)}</p></div>`:''}
+    ${t.lessons?`<div class="mt"><div class="eyebrow">Lessons Learned</div><p style="font-size:13px;margin-top:6px;color:var(--text-dim);">${escapeHtml(t.lessons)}</p></div>`:''}
+    ${(t.shotBefore||t.shotAfter)?`<div class="mt grid-2">
+      ${t.shotBefore?`<div><div class="eyebrow" style="margin-bottom:6px;">Before</div><img src="${t.shotBefore}" style="width:100%;border-radius:10px;"/></div>`:''}
+      ${t.shotAfter?`<div><div class="eyebrow" style="margin-bottom:6px;">After</div><img src="${t.shotAfter}" style="width:100%;border-radius:10px;"/></div>`:''}
+    </div>`:''}
+    <button class="btn btn-danger btn-block mt2" id="deleteTrade">Delete Trade</button>
+  `;
+  document.getElementById('modalBg').classList.add('active');
+  document.getElementById('closeModal').onclick = closeModal;
+  document.getElementById('deleteTrade').onclick = async ()=>{
+    if(confirm('Delete this trade permanently?')){
+      state.trades = state.trades.filter(x=>x.id!==id);
+      await saveTrades();
+      closeModal();
+      render();
+      showToast('Trade deleted');
+    }
+  };
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('active'); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- ANALYTICS ---------- */
+function renderAnalytics(){
+  const el = document.getElementById('view-analytics');
+  const closed = state.trades.filter(t=>t.result);
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">Analytics</div>
+    <div class="grid-2">
+      <div class="card chart-card"><div class="section-title">Equity Curve</div><canvas id="cEquity"></canvas></div>
+      <div class="card chart-card"><div class="section-title">Win / Loss Ratio</div><canvas id="cWinRate"></canvas></div>
+      <div class="card chart-card"><div class="section-title">Profit by Pair</div><canvas id="cByPair"></canvas></div>
+      <div class="card chart-card"><div class="section-title">Profit by Strategy</div><canvas id="cByStrat"></canvas></div>
+      <div class="card chart-card"><div class="section-title">Session Performance</div><canvas id="cBySession"></canvas></div>
+      <div class="card chart-card"><div class="section-title">Timeframe Performance</div><canvas id="cByTf"></canvas></div>
+    </div>
+    <div class="card pad mt2">
+      <div class="section-title">Best & Worst Trading Days</div>
+      <div id="bestWorstList"></div>
+    </div>
+  `;
+  if(!closed.length){
+    ['cEquity','cWinRate','cByPair','cByStrat','cBySession','cByTf'].forEach(id=>{
+      document.getElementById(id).parentElement.innerHTML = `<div class="section-title">${document.getElementById(id)?.parentElement.querySelector('.section-title')?.textContent||''}</div><div class="empty-state" style="padding:20px;"><p>No trades logged yet</p></div>`;
+    });
+    document.getElementById('bestWorstList').innerHTML = `<div class="empty-state"><p>Log trades to see this analysis</p></div>`;
+    return;
+  }
+
+  // Equity curve
+  const sorted = closed.slice().sort((a,b)=>new Date(a.date+'T'+(a.time||'00:00'))-new Date(b.date+'T'+(b.time||'00:00')));
+  let running = 0;
+  const eqLabels = [], eqVals = [];
+  sorted.forEach(t=>{ running += Number(t.pnl)||0; eqLabels.push(t.date); eqVals.push(running); });
+  lineChart('cEquity', eqLabels, eqVals);
+
+  // Win/Loss
+  const wins = closed.filter(t=>t.result==='win').length;
+  const losses = closed.filter(t=>t.result==='loss').length;
+  const be = closed.filter(t=>t.result==='breakeven').length;
+  doughnutChart('cWinRate', ['Wins','Losses','Breakeven'], [wins,losses,be], ['#26d07c','#f0475a','#8a8d99']);
+
+  groupBarChart('cByPair', groupSum(closed,'pair'));
+  groupBarChart('cByStrat', groupSum(closed,'strategy'));
+  groupBarChart('cBySession', groupSum(closed,'session'));
+  groupBarChart('cByTf', groupSum(closed,'timeframe'));
+
+  // best/worst days list
+  const byDay = {};
+  closed.forEach(t=>{ byDay[t.date]=(byDay[t.date]||0)+(Number(t.pnl)||0); });
+  const daysSorted = Object.entries(byDay).sort((a,b)=>b[1]-a[1]);
+  const top3 = daysSorted.slice(0,3);
+  const bottom3 = daysSorted.slice(-3).reverse();
+  document.getElementById('bestWorstList').innerHTML = `
+    <div class="eyebrow" style="margin-bottom:8px;">Top Days</div>
+    ${top3.map(([d,v])=>`<div class="list-item"><span>${d}</span><span class="pos mono">${fmtMoney(v)}</span></div>`).join('')}
+    <div class="eyebrow" style="margin:16px 0 8px;">Worst Days</div>
+    ${bottom3.map(([d,v])=>`<div class="list-item"><span>${d}</span><span class="neg mono">${fmtMoney(v)}</span></div>`).join('')}
+  `;
+}
+function groupSum(trades, key){
+  const map = {};
+  trades.forEach(t=>{
+    const k = t[key] || 'Unspecified';
+    map[k] = (map[k]||0) + (Number(t.pnl)||0);
+  });
+  return map;
+}
+
+/* ---------- Chart helpers ---------- */
+let chartInstances = {};
+function destroyIfExists(id){
+  if(chartInstances[id]){ chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+const chartFont = {family:"'Inter',sans-serif", size:11};
+function baseGrid(){ return {color:'rgba(255,255,255,0.06)'}; }
+function baseTicks(){ return {color:'#9296a3', font:chartFont}; }
+
+function barChart(id, labels, values){
+  destroyIfExists(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  chartInstances[id] = new Chart(ctx, {
+    type:'bar',
+    data:{ labels, datasets:[{ data: values, backgroundColor: values.map(v=>v>=0?'rgba(38,208,124,0.75)':'rgba(240,71,90,0.75)'), borderRadius:6, maxBarThickness:34 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.raw)}}},
+      scales:{ x:{grid:{display:false}, ticks:baseTicks()}, y:{grid:baseGrid(), ticks:baseTicks()} }
+    }
+  });
+}
+function groupBarChart(id, map){
+  const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  barChart(id, entries.map(e=>e[0]), entries.map(e=>e[1]));
+}
+function lineChart(id, labels, values){
+  destroyIfExists(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  const gradient = ctx.getContext('2d').createLinearGradient(0,0,0,240);
+  gradient.addColorStop(0, 'rgba(212,175,55,0.35)');
+  gradient.addColorStop(1, 'rgba(212,175,55,0)');
+  chartInstances[id] = new Chart(ctx, {
+    type:'line',
+    data:{ labels, datasets:[{ data: values, borderColor:'#d4af37', backgroundColor:gradient, fill:true, tension:0.35, pointRadius:0, borderWidth:2.5 }]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.raw)}}},
+      scales:{ x:{grid:{display:false}, ticks:{...baseTicks(), maxTicksLimit:6}}, y:{grid:baseGrid(), ticks:baseTicks()} }
+    }
+  });
+}
+function doughnutChart(id, labels, values, colors){
+  destroyIfExists(id);
+  const ctx = document.getElementById(id);
+  if(!ctx) return;
+  chartInstances[id] = new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data: values, backgroundColor: colors, borderWidth:0 }]},
+    options:{ responsive:true, maintainAspectRatio:false, cutout:'68%',
+      plugins:{legend:{position:'bottom', labels:{color:'#9296a3', font:chartFont, padding:14, boxWidth:10}}}
+    }
+  });
+}
+
+/* ---------- CALENDAR ---------- */
+function renderCalendar(){
+  const el = document.getElementById('view-calendar');
+  const y = state.calYear, m = state.calMonth;
+  const first = new Date(y,m,1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const byDay = {};
+  state.trades.filter(t=>t.result).forEach(t=>{
+    byDay[t.date] = (byDay[t.date]||0) + (Number(t.pnl)||0);
+  });
+
+  let cells = '';
+  for(let i=0;i<startDow;i++) cells += `<div class="cal-cell"></div>`;
+  for(let d=1; d<=daysInMonth; d++){
+    const dateKey = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const pnl = byDay[dateKey];
+    let cls = '';
+    if(pnl!==undefined) cls = pnl>=0?'win has-trades':'loss has-trades';
+    cells += `<div class="cal-cell ${cls}" data-date="${dateKey}">
+      <div class="cal-day">${d}</div>
+      ${pnl!==undefined?`<div class="cal-pnl">${pnl>=0?'+':''}${pnl.toFixed(0)}</div>`:''}
+    </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="card pad">
+      <div class="cal-head">
+        <button class="icon-btn" id="calPrev">‹</button>
+        <div class="section-title" style="margin:0;">${first.toLocaleString(undefined,{month:'long', year:'numeric'})}</div>
+        <button class="icon-btn" id="calNext">›</button>
+      </div>
+      <div class="cal-grid">
+        ${['S','M','T','W','T','F','S'].map(d=>`<div class="cal-dow">${d}</div>`).join('')}
+        ${cells}
+      </div>
+      <div class="cal-legend">
+        <span><span class="legend-dot" style="background:rgba(38,208,124,0.5)"></span>Profitable day</span>
+        <span><span class="legend-dot" style="background:rgba(240,71,90,0.45)"></span>Losing day</span>
+      </div>
+    </div>
+    <div class="card pad mt2" id="dayDetailCard" style="display:none;">
+      <div class="section-title" id="dayDetailTitle"></div>
+      <div id="dayDetailRows"></div>
+    </div>
+  `;
+  document.getElementById('calPrev').onclick = ()=>{ state.calMonth--; if(state.calMonth<0){state.calMonth=11;state.calYear--;} renderCalendar(); };
+  document.getElementById('calNext').onclick = ()=>{ state.calMonth++; if(state.calMonth>11){state.calMonth=0;state.calYear++;} renderCalendar(); };
+  el.querySelectorAll('.cal-cell.has-trades').forEach(cell=>{
+    cell.onclick = ()=>{
+      const d = cell.dataset.date;
+      const trades = state.trades.filter(t=>t.date===d);
+      document.getElementById('dayDetailCard').style.display='block';
+      document.getElementById('dayDetailTitle').textContent = d;
+      document.getElementById('dayDetailRows').innerHTML = renderTradeRows(trades);
+      attachTradeRowClicks(document.getElementById('dayDetailRows'));
+      document.getElementById('dayDetailCard').scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+  });
+}
+
+/* ---------- PSYCHOLOGY JOURNAL ---------- */
+let psyForm = {mood:3, confidence:5, discipline:5, notes:'', mistakes:'', type:'daily'};
+function renderPsychology(){
+  const el = document.getElementById('view-psychology');
+  const entries = state.journal.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">Psychology Journal</div>
+    <div class="card pad">
+      <div class="form-grid">
+        <div class="field"><label>Entry Type</label>
+          <select id="psyType">
+            <option value="daily" ${psyForm.type==='daily'?'selected':''}>Daily Note</option>
+            <option value="weekly" ${psyForm.type==='weekly'?'selected':''}>Weekly Review</option>
+            <option value="monthly" ${psyForm.type==='monthly'?'selected':''}>Monthly Review</option>
+          </select>
+        </div>
+        <div class="field"><label>Date</label><input type="date" id="psyDate" value="${dateStr(new Date())}"></div>
+      </div>
+      <div class="mt">
+        <div class="slider-row">
+          <div class="slider-label"><span>Mood</span><span class="slider-val" id="moodVal">${psyForm.mood}/5</span></div>
+          <input type="range" min="1" max="5" id="moodRange" value="${psyForm.mood}">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Confidence Level</span><span class="slider-val" id="confVal">${psyForm.confidence}/10</span></div>
+          <input type="range" min="1" max="10" id="confRange" value="${psyForm.confidence}">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label"><span>Discipline Score</span><span class="slider-val" id="discVal">${psyForm.discipline}/10</span></div>
+          <input type="range" min="1" max="10" id="discRange" value="${psyForm.discipline}">
+        </div>
+      </div>
+      <div class="field full mt"><label>Notes</label><textarea class="journal-note" id="psyNotes" placeholder="How did today's session go?">${psyForm.notes}</textarea></div>
+      <div class="field full mt"><label>Trading Mistakes</label><textarea class="journal-note" id="psyMistakes" placeholder="What patterns of error showed up?">${psyForm.mistakes}</textarea></div>
+      <button class="btn btn-primary btn-block mt" id="btnSavePsy">Save Entry</button>
+    </div>
+
+    <div class="section-title mt2">Past Entries</div>
+    <div class="card pad">
+      ${entries.length? entries.map(e=>`
+        <div class="list-item" style="align-items:flex-start;flex-direction:column;gap:6px;padding:14px 0;">
+          <div style="display:flex;justify-content:space-between;width:100%;">
+            <span class="tag-chip" style="text-transform:capitalize;">${e.type}</span>
+            <span style="color:var(--text-faint);font-size:11.5px;">${e.date}</span>
+          </div>
+          <div style="display:flex;gap:14px;font-size:11.5px;color:var(--text-dim);">
+            <span>Mood ${e.mood}/5</span><span>Confidence ${e.confidence}/10</span><span>Discipline ${e.discipline}/10</span>
+          </div>
+          ${e.notes?`<div style="font-size:13px;color:var(--text-dim);">${escapeHtml(e.notes)}</div>`:''}
+          ${e.mistakes?`<div style="font-size:12px;color:var(--red);opacity:0.85;">⚠ ${escapeHtml(e.mistakes)}</div>`:''}
+        </div>
+      `).join('') : `<div class="empty-state"><p>No journal entries yet</p></div>`}
+    </div>
+  `;
+  document.getElementById('moodRange').oninput = e=>{ document.getElementById('moodVal').textContent = e.target.value+'/5'; };
+  document.getElementById('confRange').oninput = e=>{ document.getElementById('confVal').textContent = e.target.value+'/10'; };
+  document.getElementById('discRange').oninput = e=>{ document.getElementById('discVal').textContent = e.target.value+'/10'; };
+  document.getElementById('btnSavePsy').onclick = async ()=>{
+    const entry = {
+      id: uid(),
+      type: document.getElementById('psyType').value,
+      date: document.getElementById('psyDate').value,
+      mood: Number(document.getElementById('moodRange').value),
+      confidence: Number(document.getElementById('confRange').value),
+      discipline: Number(document.getElementById('discRange').value),
+      notes: document.getElementById('psyNotes').value,
+      mistakes: document.getElementById('psyMistakes').value,
+    };
+    state.journal.push(entry);
+    await saveJournal();
+    psyForm = {mood:3, confidence:5, discipline:5, notes:'', mistakes:'', type:'daily'};
+    showToast('Journal entry saved ✓');
+    renderPsychology();
+  };
+}
+
+/* ---------- GOALS ---------- */
+function renderGoals(){
+  const el = document.getElementById('view-goals');
+  const g = state.goals;
+  const s = computeStats(state.trades);
+
+  const today = dateStr(new Date());
+  const todayPnl = state.trades.filter(t=>t.date===today).reduce((a,t)=>a+(Number(t.pnl)||0),0);
+  const weekPnl = state.trades.filter(t=>within(t.date,7)).reduce((a,t)=>a+(Number(t.pnl)||0),0);
+  const monthKey = today.slice(0,7);
+  const monthPnl = state.trades.filter(t=>t.date && t.date.slice(0,7)===monthKey).reduce((a,t)=>a+(Number(t.pnl)||0),0);
+
+  const pct = (val, target)=> target>0 ? Math.max(0,Math.min(100, (val/target)*100)) : 0;
+
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">Goals & Risk Rules</div>
+    <div class="grid-2">
+      <div class="card pad">
+        <div class="eyebrow">Daily Goal</div>
+        <div class="stat-val mono mt" style="font-size:20px;">${fmtMoney(todayPnl)} <span style="color:var(--text-faint);font-size:13px;">/ ${fmtMoney(Number(g.dailyTarget)||0)}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(todayPnl,g.dailyTarget)}%"></div></div>
+      </div>
+      <div class="card pad">
+        <div class="eyebrow">Weekly Goal</div>
+        <div class="stat-val mono mt" style="font-size:20px;">${fmtMoney(weekPnl)} <span style="color:var(--text-faint);font-size:13px;">/ ${fmtMoney(Number(g.weeklyTarget)||0)}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(weekPnl,g.weeklyTarget)}%"></div></div>
+      </div>
+      <div class="card pad">
+        <div class="eyebrow">Monthly Goal</div>
+        <div class="stat-val mono mt" style="font-size:20px;">${fmtMoney(monthPnl)} <span style="color:var(--text-faint);font-size:13px;">/ ${fmtMoney(Number(g.monthlyTarget)||0)}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(monthPnl,g.monthlyTarget)}%"></div></div>
+      </div>
+      <div class="card pad">
+        <div class="eyebrow">Max Drawdown Limit</div>
+        <div class="stat-val mono mt" style="font-size:20px;">${g.maxDrawdown||0}%</div>
+        <div style="font-size:11.5px;color:var(--text-faint);margin-top:6px;">Stop trading if account drawdown exceeds this limit.</div>
+      </div>
+    </div>
+
+    <div class="card pad mt2">
+      <div class="section-title">Edit Targets</div>
+      <div class="form-grid">
+        <div class="field"><label>Daily Goal ($)</label><input type="number" id="gDaily" value="${g.dailyTarget}"></div>
+        <div class="field"><label>Weekly Goal ($)</label><input type="number" id="gWeekly" value="${g.weeklyTarget}"></div>
+        <div class="field"><label>Monthly Goal ($)</label><input type="number" id="gMonthly" value="${g.monthlyTarget}"></div>
+        <div class="field"><label>Overall Profit Target ($)</label><input type="number" id="gProfit" value="${g.profitTarget}"></div>
+        <div class="field"><label>Max Drawdown Limit (%)</label><input type="number" id="gDD" value="${g.maxDrawdown}"></div>
+      </div>
+      <div class="field full mt"><label>Risk Management Rules</label><textarea class="journal-note" id="gRules" placeholder="e.g. Max 1% risk per trade. No more than 3 trades/day. No trading after 2 consecutive losses.">${g.riskRules}</textarea></div>
+      <button class="btn btn-primary btn-block mt" id="btnSaveGoals">Save Goals</button>
+    </div>
+  `;
+  document.getElementById('btnSaveGoals').onclick = async ()=>{
+    state.goals = {
+      dailyTarget: Number(document.getElementById('gDaily').value)||0,
+      weeklyTarget: Number(document.getElementById('gWeekly').value)||0,
+      monthlyTarget: Number(document.getElementById('gMonthly').value)||0,
+      profitTarget: Number(document.getElementById('gProfit').value)||0,
+      maxDrawdown: Number(document.getElementById('gDD').value)||0,
+      riskRules: document.getElementById('gRules').value,
+    };
+    await saveGoals();
+    showToast('Goals saved ✓');
+    renderGoals();
+  };
+}
+
+/* ---------- SMART INSIGHTS ---------- */
+function renderInsights(){
+  const el = document.getElementById('view-insights');
+  const closed = state.trades.filter(t=>t.result);
+
+  if(closed.length < 3){
+    el.innerHTML = `
+      <div class="section-title" style="margin-top:6px;">Smart Insights</div>
+      <div class="card pad"><div class="empty-state">${icon('spark',40)}<h4>Not enough data yet</h4><p>Log at least 3 trades to unlock automatic insights.</p></div></div>
+    `;
+    return;
+  }
+
+  const insights = [];
+
+  // most profitable pair / session / strategy
+  const byPair = groupSum(closed,'pair');
+  const bySession = groupSum(closed,'session');
+  const byStrat = groupSum(closed,'strategy');
+  const topPair = Object.entries(byPair).sort((a,b)=>b[1]-a[1])[0];
+  const topSession = Object.entries(bySession).sort((a,b)=>b[1]-a[1])[0];
+  const topStrat = Object.entries(byStrat).sort((a,b)=>b[1]-a[1])[0];
+  if(topPair) insights.push({icon:'✓',type:'good',title:`${topPair[0]} is your most profitable pair`, desc:`Net ${fmtMoney(topPair[1])} across your logged trades. Consider whether this reflects a genuine edge or a favorable sample.`});
+  if(topSession) insights.push({icon:'✓',type:'good',title:`${topSession[0]} session performs best`, desc:`Your trades taken during ${topSession[0]} show the strongest net result: ${fmtMoney(topSession[1])}.`});
+  if(topStrat && topStrat[0]!=='Unspecified') insights.push({icon:'✓',type:'good',title:`"${topStrat[0]}" is your top strategy`, desc:`This strategy has generated ${fmtMoney(topStrat[1])} net. Track sample size before scaling risk.`});
+
+  // high win-rate strategies
+  const stratStats = {};
+  closed.forEach(t=>{
+    const k = t.strategy||'Unspecified';
+    stratStats[k] = stratStats[k] || {wins:0,total:0};
+    stratStats[k].total++;
+    if(t.result==='win') stratStats[k].wins++;
+  });
+  const bestWinRateStrat = Object.entries(stratStats).filter(([k,v])=>v.total>=3).sort((a,b)=> (b[1].wins/b[1].total)-(a[1].wins/a[1].total))[0];
+  if(bestWinRateStrat){
+    const wr = (bestWinRateStrat[1].wins/bestWinRateStrat[1].total*100).toFixed(0);
+    insights.push({icon:'★',type:'info',title:`${bestWinRateStrat[0]} has a ${wr}% win rate`, desc:`Based on ${bestWinRateStrat[1].total} trades. This is a candidate strategy to refine and focus on.`});
+  }
+
+  // low RR trades
+  const lowRR = closed.filter(t=> Number(t.rr) && Number(t.rr) < 1);
+  if(lowRR.length){
+    const pct = (lowRR.length/closed.length*100).toFixed(0);
+    insights.push({icon:'⚠',type:'warn',title:`${pct}% of trades have RR below 1.0`, desc:`${lowRR.length} trade(s) risked more than the potential reward. Aim for a minimum 1:1.5 RR to stay profitable even below 50% win rate.`});
+  }
+
+  // overtrading: days with more than 4 trades
+  const perDay = {};
+  closed.forEach(t=>{ perDay[t.date]=(perDay[t.date]||0)+1; });
+  const overtradeDays = Object.entries(perDay).filter(([d,c])=>c>4);
+  if(overtradeDays.length){
+    insights.push({icon:'⚠',type:'warn',title:`Overtrading detected on ${overtradeDays.length} day(s)`, desc:`You took more than 4 trades in a single session on ${overtradeDays.map(d=>d[0]).slice(0,3).join(', ')}${overtradeDays.length>3?'…':''}. Overtrading often correlates with lower win rates.`});
+  }
+
+  // revenge trading: a loss followed by another trade within 30 mins same day with higher risk%
+  const sortedAll = closed.slice().sort((a,b)=> new Date(a.date+'T'+(a.time||'00:00')) - new Date(b.date+'T'+(b.time||'00:00')));
+  let revengeCount = 0;
+  for(let i=1;i<sortedAll.length;i++){
+    const prev = sortedAll[i-1], cur = sortedAll[i];
+    if(prev.result==='loss' && prev.date===cur.date && prev.time && cur.time){
+      const [ph,pm] = prev.time.split(':').map(Number);
+      const [ch,cm] = cur.time.split(':').map(Number);
+      const diffMin = (ch*60+cm)-(ph*60+pm);
+      if(diffMin>=0 && diffMin<=30 && Number(cur.riskPercent||0) >= Number(prev.riskPercent||0)){
+        revengeCount++;
+      }
+    }
+  }
+  if(revengeCount){
+    insights.push({icon:'⚠',type:'warn',title:`Possible revenge trading — ${revengeCount} instance(s)`, desc:`Trades taken within 30 minutes of a loss, at equal or higher risk. Consider a mandatory cooldown period after a loss.`});
+  }
+
+  // common mistakes (word frequency from mistakes field)
+  const mistakeWords = {};
+  closed.forEach(t=>{
+    if(!t.mistakes) return;
+    t.mistakes.toLowerCase().split(/[^a-z]+/).filter(w=>w.length>4).forEach(w=>{
+      mistakeWords[w] = (mistakeWords[w]||0)+1;
+    });
+  });
+  const topMistake = Object.entries(mistakeWords).sort((a,b)=>b[1]-a[1])[0];
+  if(topMistake && topMistake[1]>=2){
+    insights.push({icon:'⚠',type:'warn',title:`Recurring theme in mistakes: "${topMistake[0]}"`, desc:`This word appears in your mistake notes ${topMistake[1]} times. Worth a dedicated review in your weekly journal.`});
+  }
+
+  if(!insights.length){
+    insights.push({icon:'✓',type:'info',title:'No red flags detected', desc:'Keep logging trades consistently — patterns become clearer with more data.'});
+  }
+
+  el.innerHTML = `
+    <div class="section-title" style="margin-top:6px;">Smart Insights</div>
+    ${insights.map(i=>`
+      <div class="insight-card">
+        <div class="insight-icon ${i.type}">${i.icon}</div>
+        <div>
+          <div class="insight-title">${i.title}</div>
+          <div class="insight-desc">${i.desc}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+/* ---------- BACKUP / EXPORT ---------- */
+document.getElementById('btnBackup').onclick = ()=>{
+  const modal = document.getElementById('modalBody');
+  modal.innerHTML = `
+    <div class="modal-head"><h3>Backup & Export</h3><button class="icon-btn" id="closeModal2">${icon('plus',16)}</button></div>
+    <p style="font-size:12.5px;color:var(--text-dim);margin-bottom:16px;">Your data is stored securely and privately for your account. Export a copy any time.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn btn-ghost btn-block" id="expCsv">Export Trades — CSV (Excel compatible)</button>
+      <button class="btn btn-ghost btn-block" id="expJson">Export Full Backup — JSON</button>
+      <button class="btn btn-ghost btn-block" id="expPdf">Export Report — PDF (Print)</button>
+      <label class="btn btn-ghost btn-block" style="text-align:center;">Import Backup (JSON)
+        <input type="file" accept=".json" id="impJson" style="display:none;">
+      </label>
+    </div>
+  `;
+  document.getElementById('modalBg').classList.add('active');
+  document.getElementById('closeModal2').onclick = closeModal;
+  document.getElementById('expCsv').onclick = exportCsv;
+  document.getElementById('expJson').onclick = exportJson;
+  document.getElementById('expPdf').onclick = exportPdf;
+  document.getElementById('impJson').onchange = importJson;
+};
+
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function exportCsv(){
+  const cols = ['date','time','pair','direction','entry','sl','tp','exit','riskPercent','lotSize','accountSize','session','timeframe','strategy','result','pnl','pips','rr','emotionBefore','emotionAfter','mistakes','lessons'];
+  const rows = [cols.join(',')];
+  state.trades.forEach(t=>{
+    rows.push(cols.map(c=>`"${String(t[c]??'').replace(/"/g,'""')}"`).join(','));
+  });
+  download('vantage_trades.csv', rows.join('\n'), 'text/csv');
+  showToast('CSV exported');
+}
+function exportJson(){
+  download('vantage_backup.json', JSON.stringify({trades:state.trades, journal:state.journal, goals:state.goals}, null, 2), 'application/json');
+  showToast('Backup exported');
+}
+function exportPdf(){
+  const s = computeStats(state.trades);
+  const w = window.open('', '_blank');
+  w.document.write(`
+    <html><head><title>Vantage Trading Report</title>
+    <style>body{font-family:sans-serif;padding:30px;color:#111;} h1{margin-bottom:0;} table{width:100%;border-collapse:collapse;margin-top:20px;} td,th{border:1px solid #ccc;padding:6px 10px;font-size:12px;text-align:left;} .stat{display:inline-block;margin-right:24px;margin-bottom:10px;} .stat b{display:block;font-size:18px;}</style>
+    </head><body>
+    <h1>Vantage — Trading Performance Report</h1>
+    <p>Generated ${new Date().toLocaleString()}</p>
+    <div class="stat"><span>Total Trades</span><b>${s.total}</b></div>
+    <div class="stat"><span>Win Rate</span><b>${s.winRate.toFixed(1)}%</b></div>
+    <div class="stat"><span>Net P/L</span><b>${fmtMoney(s.totalPnl)}</b></div>
+    <div class="stat"><span>Total Pips</span><b>${s.totalPips.toFixed(1)}</b></div>
+    <div class="stat"><span>Avg RR</span><b>${s.avgRR.toFixed(2)}</b></div>
+    <table><tr><th>Date</th><th>Pair</th><th>Dir</th><th>Session</th><th>Strategy</th><th>Result</th><th>P/L</th><th>Pips</th><th>RR</th></tr>
+    ${state.trades.map(t=>`<tr><td>${t.date}</td><td>${t.pair}</td><td>${t.direction}</td><td>${t.session}</td><td>${t.strategy||''}</td><td>${t.result||''}</td><td>${t.pnl||''}</td><td>${t.pips||''}</td><td>${t.rr||''}</td></tr>`).join('')}
+    </table>
+    </body></html>
+  `);
+  w.document.close();
+  setTimeout(()=>w.print(), 400);
+}
+function importJson(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(data.trades) state.trades = data.trades;
+      if(data.journal) state.journal = data.journal;
+      if(data.goals) state.goals = data.goals;
+      await saveTrades(); await saveJournal(); await saveGoals();
+      showToast('Backup imported ✓');
+      closeModal();
+      render();
+    }catch(err){ showToast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- Init ---------- */
+document.getElementById('modalBg').onclick = (e)=>{ if(e.target.id==='modalBg') closeModal(); };
+
+(async function init(){
+  await loadState();
+  render();
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
